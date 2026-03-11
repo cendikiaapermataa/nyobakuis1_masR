@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/food_list.dart';
-import 'cart_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,20 +19,52 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Food Shop'),
         actions: [
-          // 1. Tombol Ikon Keranjang
+          // Tombol Ikon Keranjang
           IconButton(
             icon: const Icon(Icons.shopping_cart),
-            tooltip: 'Keranjang',
+            tooltip: 'Lihat Keranjang',
             onPressed: () {
               Navigator.pushNamed(context, '/cart');
             },
           ),
-          // 2. Tombol Ikon Logout
+          // MODIFIKASI: Tombol Logout dengan Pop-up Konfirmasi
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: () {
-              Navigator.pushReplacementNamed(context, '/');
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Konfirmasi Logout"),
+                  content: const Text(
+                    "Apakah anda yakin ingin keluar dari aplikasi?",
+                  ),
+                  actions: [
+                    // Tombol Batal
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("Batal"),
+                    ),
+                    // Tombol Yakin
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context); // Tutup dialog
+                        Navigator.pushReplacementNamed(
+                          context,
+                          '/',
+                        ); // Ke Login
+                      },
+                      child: const Text(
+                        "Keluar",
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              );
             },
           ),
         ],
@@ -41,7 +72,6 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Sapaan sesuai mockup
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(
@@ -49,8 +79,6 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
           ),
-
-          // Daftar Makanan menggunakan ListView
           Expanded(
             child: ListView.builder(
               itemCount: dummyFoods.length,
@@ -89,27 +117,93 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    // PERBAIKAN: Tombol Pesan sekarang aktif (biru) dan bisa diklik
-                    trailing: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue, // Warna biru
-                        foregroundColor: Colors.white, // Teks putih
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.add_shopping_cart,
+                            color: Colors.orange,
+                          ),
+                          tooltip: 'Tambah ke Keranjang',
+                          onPressed: () {
+                            final TextEditingController _qtyController =
+                                TextEditingController(text: "1");
+
+                            showDialog(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: Text("Jumlah: ${dataFood.name}"),
+                                content: TextField(
+                                  controller: _qtyController,
+                                  autofocus: true,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: "Mau pesan berapa porsi?",
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    child: const Text("Batal"),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      int qty =
+                                          int.tryParse(_qtyController.text) ??
+                                          1;
+                                      if (qty > 0) {
+                                        setState(() {
+                                          cartItems.add({
+                                            'food': dataFood,
+                                            'jumlah': qty,
+                                            'total': dataFood.price * qty,
+                                          });
+                                        });
+                                        Navigator.pop(context);
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              "$qty ${dataFood.name} masuk keranjang",
+                                            ),
+                                            duration: const Duration(
+                                              seconds: 1,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: const Text("Tambah"),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                      ),
-                      onPressed: () {
-                        // Navigasi ke Halaman Detail saat tombol diklik
-                        Navigator.pushNamed(
-                          context,
-                          '/FoodDetail',
-                          arguments: dataFood,
-                        );
-                      },
-                      child: const Text("Pesan"),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              '/FoodDetail',
+                              arguments: dataFood,
+                            );
+                          },
+                          child: const Text("Pesan"),
+                        ),
+                      ],
                     ),
                     onTap: () {
-                      // Navigasi juga aktif jika area ListTile diklik
                       Navigator.pushNamed(
                         context,
                         '/FoodDetail',
